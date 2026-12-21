@@ -13,6 +13,8 @@ const MESSAGES = {
   SESSIO_INVALIDA: "La sessió ha caducat. Torna a entrar.",
   PIN_INCORRECTE: "PIN incorrecte.",
   PIN_FORMAT: "El PIN ha de tenir exactament 4 dígits.",
+  PIN_IGUAL: "El PIN nou ha de ser diferent de l'actual.",
+  PIN_FEBLE: "Aquest PIN és massa fàcil d'endevinar. Evita xifres repetides o seguides.",
   PIN_ADMIN_FORMAT: "El PIN d'administració ha de tenir exactament 6 dígits.",
   NOM_OBLIGATORI: "El nom és obligatori.",
   JA_DINS: "Ja hi ha un fitxatge obert per a aquesta persona.",
