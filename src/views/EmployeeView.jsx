@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
-import { rpc } from "../lib/api.js";
-import { Avatar, Spinner, Toast, useNow } from "../components/ui.jsx";
+import { rpc, ApiError } from "../lib/api.js";
+import { Avatar, Modal, Spinner, Toast, useNow } from "../components/ui.jsx";
 import {
   MONTHS, workedMs, breakMs, sumWorked, sumBreaks, isOnBreak, isToday, groupByDay, monthRange,
   dur, fmtTime, fmtDay, fmtDateTime, toLocalInput, fromLocalInput,
@@ -18,6 +18,7 @@ export default function EmployeeView({ session, onLogout }) {
   const [note, setNote] = useState("");
   const [editNote, setEditNote] = useState(false);
   const [tab, setTab] = useState("today");
+  const [pinModal, setPinModal] = useState(false);
 
   const handleErr = useCallback((e) => {
     if (e.code === "SESSIO_INVALIDA") return onLogout();
@@ -60,8 +61,18 @@ export default function EmployeeView({ session, onLogout }) {
             </p>
           </div>
         </div>
-        <button className="btn btn-sm" onClick={onLogout}>Sortir</button>
+        <div className="row" style={{ gap: 6 }}>
+          <button className="btn btn-sm" onClick={() => setPinModal(true)} title="Canviar el meu PIN">PIN</button>
+          <button className="btn btn-sm" onClick={onLogout}>Sortir</button>
+        </div>
       </div>
+
+      {emp.pin_must_change && (
+        <div className="alert alert-amber between">
+          <span>Fas servir el PIN que t'ha donat l'administració. Canvia'l per un que només sàpigues tu.</span>
+          <button className="btn btn-sm btn-amber" onClick={() => setPinModal(true)}>Canviar</button>
+        </div>
+      )}
 
       {err && <div className="alert alert-red">{err}</div>}
 
@@ -124,8 +135,64 @@ export default function EmployeeView({ session, onLogout }) {
 
       {tab === "today" ? <EntryList entries={todayEntries} now={now} empty="Sense fitxatges avui." /> : <MonthHistory tok={tok} now={now} onErr={handleErr} />}
 
+      {pinModal && (
+        <ChangePinModal
+          tok={tok}
+          onClose={() => setPinModal(false)}
+          onDone={() => { setPinModal(false); setToast("PIN canviat"); load(); }}
+          onLocked={onLogout}
+          onErr={handleErr}
+        />
+      )}
+
       <Toast msg={toast} onDone={() => setToast("")} />
     </div>
+  );
+}
+
+function ChangePinModal({ tok, onClose, onDone, onLocked, onErr }) {
+  const [cur, setCur] = useState("");
+  const [next, setNext] = useState("");
+  const [rep, setRep] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+  const digits = (f) => (e) => f(e.target.value.replace(/\D/g, "").slice(0, 4));
+
+  const save = async () => {
+    if (cur.length !== 4) return setErr("Escriu el teu PIN actual.");
+    if (next.length !== 4) return setErr("El PIN nou ha de tenir 4 dígits.");
+    if (next !== rep) return setErr("Els dos PIN nous no coincideixen.");
+    setBusy(true); setErr("");
+    try {
+      const res = await rpc("emp_change_pin", { p_token: tok, p_current: cur, p_new: next });
+      if (res.ok) return onDone();
+      if (res.error === "PIN_INCORRECTE") {
+        if (res.remaining === 0) return onLocked();
+        setErr(`El PIN actual no és correcte. Et queden ${res.remaining} intents.`);
+        setCur("");
+      } else {
+        setErr(new ApiError(res.error).message);
+      }
+    } catch (e) {
+      if (e.code === "SESSIO_INVALIDA") return onErr(e);
+      setErr(e.message);
+    }
+    setBusy(false);
+  };
+
+  return (
+    <Modal onClose={onClose}>
+      <p className="title">Canviar el meu PIN</p>
+      <div><label className="label" htmlFor="pin-actual">PIN actual</label><input id="pin-actual" className="input" type="password" inputMode="numeric" autoComplete="current-password" value={cur} onChange={digits(setCur)} autoFocus /></div>
+      <div><label className="label" htmlFor="pin-nou">PIN nou (4 dígits)</label><input id="pin-nou" className="input" type="password" inputMode="numeric" autoComplete="new-password" value={next} onChange={digits(setNext)} /></div>
+      <div><label className="label" htmlFor="pin-repetit">Repeteix el PIN nou</label><input id="pin-repetit" className="input" type="password" inputMode="numeric" autoComplete="new-password" value={rep} onChange={digits(setRep)} /></div>
+      <p className="tiny muted">Evita xifres repetides (1111) o seguides (1234). Ningú més, tampoc l'administració, podrà veure el teu PIN.</p>
+      {err && <div className="alert alert-red">{err}</div>}
+      <div className="row">
+        <button className="btn grow" onClick={onClose}>Cancel·lar</button>
+        <button className="btn btn-green grow" disabled={busy} onClick={save}>Desar</button>
+      </div>
+    </Modal>
   );
 }
 

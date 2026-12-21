@@ -146,7 +146,7 @@ export function EmployeeModal({ tok, emp, onClose, onSaved, onErr }) {
       <div>
         <label className="label">{isNew ? "PIN (4 dígits)" : "Nou PIN (deixa-ho buit per mantenir l'actual)"}</label>
         <input className="input" inputMode="numeric" value={pin} maxLength={4} placeholder={isNew ? "1234" : "····"} onChange={(e) => setPin(e.target.value.replace(/\D/g, "").slice(0, 4))} />
-        {!isNew && <p className="tiny muted" style={{ marginTop: 4 }}>Els PIN es guarden xifrats: no es poden consultar, només restablir. Restablir-lo també desbloqueja l'accés.</p>}
+        {!isNew && <p className="tiny muted" style={{ marginTop: 4 }}>Els PIN es guarden xifrats: no es poden consultar, només restablir. Restablir-lo també desbloqueja l'accés i la persona haurà de triar-ne un de nou en entrar.</p>}
       </div>
       <div>
         <label className="label">Color</label>

@@ -242,6 +242,7 @@ function PeopleTab({ tok, employees, ov, onErr, onEdit, onChanged }) {
               <p style={{ fontWeight: 600, fontSize: 14 }}>{emp.name}</p>
               <p className="tiny">
                 {!emp.active && <span className="badge badge-grey">Inactiu</span>}
+                {emp.active && emp.pin_must_change && <span className="badge badge-amber" style={{ marginLeft: 4 }}>PIN provisional</span>}
                 {emp.locked && <span className="badge badge-red" style={{ marginLeft: 4 }}>Bloquejat per intents</span>}
                 {openIds.has(emp.id) && <span className="badge badge-green" style={{ marginLeft: 4 }}>Fitxatge obert</span>}
               </p>
@@ -324,6 +325,7 @@ const ACTIONS = {
   employee_deactivate: ["Persona desactivada", "badge-grey"],
   employee_activate: ["Persona reactivada", "badge-grey"],
   admin_pin_change: ["PIN admin canviat", "badge-grey"],
+  pin_change_self: ["PIN canviat per la persona", "badge-grey"],
 };
 
 const span = (d) => (d ? `${fmtDateTime(d.clock_in)} – ${d.clock_out ? fmtTime(d.clock_out) : "obert"}${d.breaks?.length ? ` (${d.breaks.length} ${d.breaks.length > 1 ? "pauses" : "pausa"})` : ""}` : "");
